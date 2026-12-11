@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Urban Farm Operations & Field Tracker</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            forest: {
+              950: '#0F2419',
+              900: '#1B3B2B',
+              800: '#244D38',
+              700: '#2F6348',
+              600: '#3D7D5C',
+              100: '#E5EFEA',
+              50: '#F3F8F5',
+            },
+            cream: {
+              50: '#FCFBF8',
+              100: '#F7F5F0',
+              200: '#EDE8DE',
+              300: '#DDD5C5',
+            },
+            terracotta: {
+              600: '#B54E2A',
+              500: '#C85A32',
+              400: '#DC734D',
+              100: '#FBECE6',
+            },
+            amberwarm: {
+              500: '#D98A2B',
+              100: '#FDF3E3',
+            }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-cream-100 text-forest-950 font-sans antialiased selection:bg-forest-700 selection:text-white pb-24 md:pb-10">
+
+  <!-- Toast Notification Banner (Replaces alert()) -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 md:px-0"></div>
+
+  <!-- Top Header Bar -->
+  <header class="bg-forest-900 text-cream-50 sticky top-0 z-30 shadow-md border-b border-forest-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <!-- Brand / Farm Title -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-forest-700 flex items-center justify-center border border-forest-600 shadow-inner">
+          <i data-lucide="sprout" class="w-6 h-6 text-cream-50"></i>
+        </div>
+        <div>
+          <h1 class="font-display font-bold text-lg sm:text-xl leading-tight tracking-tight text-white">GreenRow Urban Farm</h1>
+          <p class="text-xs text-forest-100/80 hidden sm:block">Field Operations, Harvest Logs & Kanban Workflow</p>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation Tabs -->
+      <nav class="hidden md:flex items-center gap-1.5 bg-forest-950/60 p-1.5 rounded-xl border border-forest-800" aria-label="Main Navigation">
+        <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn-desktop flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all bg-forest-700 text-white shadow-sm">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          Dashboard
+        </button>
+        <button onclick="switchTab('harvest')" data-tab="harvest" class="nav-btn-desktop flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all text-forest-100 hover:text-white hover:bg-forest-800/60">
+          <i data-lucide="scale" class="w-4 h-4"></i>
+          Log Harvest
+        </button>
+        <button onclick="switchTab('scouting')" data-tab="scouting" class="nav-btn-desktop flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all text-forest-100 hover:text-white hover:bg-forest-800/60">
+          <i data-lucide="bug" class="w-4 h-4"></i>
+          Pest Scouting
+          <span id="desktop-alert-badge" class="ml-1 px-1.5 py-0.5 text-xs font-bold rounded-full bg-terracotta-500 text-white">2</span>
+        </button>
+        <button onclick="switchTab('kanban')" data-tab="kanban" class="nav-btn-desktop flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all text-forest-100 hover:text-white hover:bg-forest-800/60">
+          <i data-lucide="kanban" class="w-4 h-4"></i>
+          Farm Kanban
+        </button>
+      </nav>
+
+      <!-- Utility Actions -->
+      <div class="flex items-center gap-2">
+        <button onclick="openResetModal()" title="Reset Sample Data" class="p-2.5 rounded-xl bg-forest-800/80 hover:bg-forest-700 text-forest-100 hover:text-white transition-colors border border-forest-700 text-xs font-medium flex items-center gap-1.5">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          <span class="hidden lg:inline">Reset Demo</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+
+    <!-- ========================================== -->
+    <!-- TAB 1: FARM DASHBOARD                      -->
+    <!-- ========================================== -->
+    <section id="tab-dashboard" class="tab-section space-y-6">
+      <!-- Page Header & Quick Actions -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="font-display font-bold text-2xl text-forest-950">Farm Operations Overview</h2>
+          <p class="text-sm text-forest-800/80 mt-0.5">Live metrics synced locally • Ready for Google Sheets export</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="switchTab('harvest')" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-white font-semibold text-sm shadow-sm transition-all active:scale-95">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            Quick Harvest
+          </button>
+          <button onclick="switchTab('scouting')" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-terracotta-500 hover:bg-terracotta-600 text-white font-semibold text-sm shadow-sm transition-all active:scale-95">
+            <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+            Log Pest Issue
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Summary Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- KPI 1: Total Harvest Lbs This Week -->
+        <div class="bg-cream-50 rounded-2xl p-5 border border-cream-200 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-forest-800/70">Harvest This Week</span>
+            <div class="w-9 h-9 rounded-xl bg-forest-100 text-forest-800 flex items-center justify-center">
+              <i data-lucide="scale" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="mt-3">
+            <div class="flex items-baseline gap-2">
+              <span id="kpi-total-lbs" class="font-display font-extrabold text-3xl text-forest-950">0.0</span>
+              <span class="text-sm font-semibold text-forest-700">lbs</span>
+            </div>
+            <p id="kpi-retail-pct" class="text-xs text-forest-700 font-medium mt-1">0% Grade A-Retail</p>
+          </div>
+        </div>
+
+        <!-- KPI 2: Active Growing Zones -->
+        <div class="bg-cream-50 rounded-2xl p-5 border border-cream-200 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-forest-800/70">Active Growing Zones</span>
+            <div class="w-9 h-9 rounded-xl bg-forest-100 text-forest-800 flex items-center justify-center">
+              <i data-lucide="grid" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="mt-3">
+            <div class="flex items-baseline gap-2">
+              <span id="kpi-active-zones" class="font-display font-extrabold text-3xl text-forest-950">6</span>
+              <span class="text-sm font-semibold text-forest-700">/ 6 zones</span>
+            </div>
+            <p class="text-xs text-forest-800/70 mt-1">Beds, Hydro Racks & Hoop House</p>
+          </div>
+        </div>
+
+        <!-- KPI 3: Open Pest Alerts -->
+        <div class="bg-cream-50 rounded-2xl p-5 border border-cream-200 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-forest-800/70">Open Pest Alerts</span>
+            <div class="w-9 h-9 rounded-xl bg-terracotta-100 text-terracotta-600 flex items-center justify-center">
+              <i data-lucide="bug" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="mt-3">
+            <div class="flex items-baseline gap-2">
+              <span id="kpi-open-alerts" class="font-display font-extrabold text-3xl text-terracotta-600">0</span>
+              <span class="text-sm font-semibold text-terracotta-600">unresolved</span>
+            </div>
+            <p id="kpi-high-alerts" class="text-xs text-terracotta-600 font-medium mt-1">0 High Severity</p>
+          </div>
+        </div>
+
+        <!-- KPI 4: Pending Kanban Tasks -->
+        <div class="bg-cream-50 rounded-2xl p-5 border border-cream-200 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-forest-800/70">Active Workflow Tasks</span>
+            <div class="w-9 h-9 rounded-xl bg-amberwarm-100 text-amberwarm-500 flex items-center justify-center">
+              <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+            </div>
+          </div>
+          <div class="mt-3">
+            <div class="flex items-baseline gap-2">
+              <span id="kpi-active-tasks" class="font-display font-extrabold text-3xl text-forest-950">0</span>
+              <span class="text-sm font-semibold text-forest-700">tasks</span>
+            </div>
+            <p id="kpi-deliver-tasks" class="text-xs text-forest-800/70 mt-1">0 ready for delivery</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dashboard Grid: Crop Breakdown & Urgent Alerts/Zones -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Weekly Harvest Breakdown by Crop -->
+        <div class="lg:col-span-2 bg-cream-50 rounded-2xl p-5 sm:p-6 border border-cream-200 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+            <div>
+              <h3 class="font-display font-bold text-lg text-forest-950">Weekly Harvest Breakdown by Crop</h3>
+              <p class="text-xs text-forest-800/70">Total harvested weight across all quality grades</p>
+            </div>
+            <button onclick="exportHarvestCSV()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-forest-100 hover:bg-forest-200 text-forest-900 font-semibold text-xs transition-colors self-start sm:self-auto">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              Export Harvest CSV
+            </button>
+          </div>
+          <div id="crop-breakdown-container" class="space-y-4">
+            <!-- Dynamically populated bar rows -->
+          </div>
+        </div>
+
+        <!-- Growing Zones Quick Status -->
+        <div class="bg-cream-50 rounded-2xl p-5 sm:p-6 border border-cream-200 shadow-sm flex flex-col justify-between">
+          <div>
+            <h3 class="font-display font-bold text-lg text-forest-950 mb-1">Active Growing Zones</h3>
+            <p class="text-xs text-forest-800/70 mb-4">Current plantings & zone health status</p>
+            <div id="zones-status-list" class="space-y-2.5">
+              <!-- Dynamically populated zones -->
+            </div>
+          </div>
+          <div class="mt-5 pt-4 border-t border-cream-200 flex items-center justify-between text-xs text-forest-800/80">
+            <span>Synced with Local Storage</span>
+            <span class="inline-flex items-center gap-1 text-forest-700 font-semibold">
+              <span class="w-2 h-2 rounded-full bg-forest-600 animate-pulse"></span> Offline-Ready
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 2: LOG HARVEST                         -->
+    <!-- ========================================== -->
+    <section id="tab-harvest" class="tab-section hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="font-display font-bold text-2xl text-forest-950">Field Harvest Logger</h2>
+          <p class="text-sm text-forest-800/80 mt-0.5">Tap presets for rapid greenhouse & bed entry</p>
+        </div>
+        <button onclick="exportHarvestCSV()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-white font-semibold text-sm shadow-sm transition-all">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+          Export to CSV (Google Sheets)
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left: Quick Entry Form (5 cols) -->
+        <div class="lg:col-span-5 bg-cream-50 rounded-2xl p-5 sm:p-6 border border-cream-200 shadow-sm h-fit">
+          <h3 class="font-display font-bold text-lg text-forest-950 mb-4 flex items-center gap-2">
+            <i data-lucide="plus-square" class="w-5 h-5 text-forest-700"></i>
+            New Harvest Entry
+          </h3>
+
+          <form id="harvest-form" onsubmit="handleHarvestSubmit(event)" class="space-y-4">
+            <!-- Zone Dropdown -->
+            <div>
+              <label for="harvest-zone" class="block text-xs font-bold uppercase tracking-wider text-forest-900 mb-1.5">Growing Zone *</label>
+              <select id="harvest-zone" required class="w-full px-3.5 py-3 rounded-xl bg-white border border-cream-300 text-forest-950 font-medium text-sm focus:outline-none focus:ring-2 focus:ring-forest-600">
+                <!-- Populated by JS -->
+              </select>
+            </div>
+
+            <!-- Crop Input + Quick Tap Presets -->
+            <div>
+              <label for="harvest-crop" class="block text-xs font-bold uppercase tracking-wider text-forest-900 mb-1.5">Crop Name *</label>
+              <input type="text" id="harvest-crop" required placeholder="e.g., Sunflower Microgreens" class="w-full px-3.5 py-3 rounded-xl bg-white border border-cream-300 text-forest-950 font-medium text-sm focus:outline-none focus:ring-2 focus:ring-forest-600" />
+              <!-- Quick Crop Presets -->
+              <div class="flex flex-wrap gap-1.5 mt-2">
+                <button type="button" onclick="setHarvestCrop('Sunflower Microgreens')" class="px-2.5 py-1.5 rounded-lg bg-forest-100 hover:bg-forest-200 text-forest-900 text-xs font-semibold transition-colors">Microgreens</button>
+                <button type="button" onclick="setHarvestCrop('Heirloom Tomatoes')" class="px-2.5 py-1.5 rounded-lg bg-forest-100 hover:bg-forest-200 text-forest-900 text-xs font-semibold transition-colors">Heirloom Tomatoes</button>
+                <button type="button" onclick="setHarvestCrop('Genovese Basil')" class="px-2.5 py-1.5 rounded-lg bg-forest-100 hover:bg-forest-200 text-forest-900 text-xs font-semibold transition-colors">Basil</button>
+                <button type="button" onclick="setHarvestCrop('Baby Red Kale')" class="px-2.5 py-1.5 rounded-lg bg-forest-100 hover:bg-forest-200 text-forest-900 text-xs font-semibold transition-colors">Baby Kale</button>
+                <button type="button" onclick="setHarvestCrop('Blue Oyster Mushrooms')" class="px-2.5 py-1.5 rounded-lg bg-forest-100 hover:bg-forest-200 text-forest-900 text-xs font-semibold transition-colors">Oyster Mushrooms</button>
+              </div>
+            </div>
+
+            <!-- Weight in Lbs -->
+            <div>
+              <label for="harvest-weight" class="block text-xs font-bold uppercase tracking-wider text-forest-900 mb-1.5">Net Weight (Lbs) *</label>
+              <div class="relative">
+                <input type="number" id="harvest-weight" step="0.1" min="0.1" required placeholder="0.0" inputmode="decimal" class="w-full px-3.5 py-3 pr-12 rounded-xl bg-white border border-cream-300 text-forest-950 font-bold text-lg focus:outline-none focus:ring-2 focus:ring-forest-600" />
+                <span class="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-bold text-forest-700">lbs</span>
+              </div>
+            </div>
+
+            <!-- Quality Grade Touch Buttons -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-forest-900 mb-1.5">Quality Grade *</label>
+              <input type="hidden" id="harvest-grade" value="A-Retail" />
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" onclick="selectQualityGrade('A-Retail')" data-grade="A-Retail" class="grade-btn py-3 px-2 rounded-xl border-2 border-forest-700 bg-forest-700 text-white font-bold text-xs sm:text-sm text-center transition-all shadow-sm">
+                  A-Retail
+                </button>
+                <button type="button" onclick="selectQualityGrade('B-Seconds')" data-grade="B-Seconds" class="grade-btn py-3 px-2 rounded-xl border-2 border-cream-300 bg-white text-forest-900 hover:bg-cream-100 font-bold text-xs sm:text-sm text-center transition-all">
+                  B-Seconds
+                </button>
+                <button type="button" onclick="selectQualityGrade('Compost')" data-grade="Compost" class="grade-btn py-3 px-2 rounded-xl border-2 border-cream-300 bg-white text-forest-900 hover:bg-cream-100 font-bold text-xs sm:text-sm text-center transition-all">
+                  Compost
+                </button>
+              </div>
+            </div>
+
+            <!-- Notes -->
+            <div>
+              <label for="harvest-notes" class="block text-xs font-bold uppercase tracking-wider text-forest-900 mb-1.5">Field / Pack Notes</label>
+              <input type="text" id="harvest-notes" placeholder="e.g., 6 clamshells packed for Bistro Verde" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-cream-300 text-forest-950 text-sm focus:outline-none focus:ring-2 focus:ring-forest-600" />
+            </div>
+
+            <button type="submit" class="w-full py-3.5 px-4 rounded-xl bg-forest-900 hover:bg-forest-800 text-white font-display font-bold text-base shadow-md transition-all active:scale-98 flex items-center justify-center gap-2">
+              <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+              Save Harvest Pull
+            </button>
+          </form>
+        </div>
+
+        <!-- Right: Live Searchable Harvest History (7 cols) -->
+        <div class="lg:col-span-7 bg-cream-50 rounded-2xl p-5 sm:p-6 border border-cream-200 shadow-sm flex flex-col">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <h3 class="font-display font-bold text-lg text-forest-950">Harvest History Log</h3>
+              <p id="harvest-count-label" class="text-xs text-forest-800/70">Showing all recorded harvests</p>
+            </div>
+            <!-- Search Input -->
+            <div class="relative w-full sm:w-64">
+              <i data-lucide="search" class="w-4 h-4 text-forest-700 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="text" id="harvest-search" oninput="renderHarvestTable()" placeholder="Search crop, zone, grade..." class="w-full pl-9 pr-3.5 py-2 rounded-xl bg-white border border-cream-300 text-sm text-forest-950 focus:outline-none focus:ring-2 focus:ring-forest-600" />
+            </div>
+          </div>
+
+          <!-- Responsive Table Wrapper -->
+          <div class="overflow-x-auto -mx-5 sm:mx-0">
+            <div class="inline-block min-w-full align-middle px-5 sm:px-0">
+              <table class="min-w-full divide-y divide-cream-200">
+                <thead>
+                  <tr class="text-left text-xs font-bold uppercase tracking-wider text-forest-800/70 bg-cream-100/80">
+                    <th class="py-3 px-3 rounded-l-lg">Date / Zone</th>
+                    <th class="py-3 px-3">Crop</th>
+                    <th class="py-3 px-3">Weight</th>
+                    <th class="py-3 px-3">Grade</th>
+                    <th class="py-3 px-3 text-right rounded-r-lg">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="harvest-table-body" class="divide-y divide-cream-200 text-sm">
+                  <!-- Populated via JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 3: PEST & CROP SCOUTING                -->
+    <!-- ========================================== -->
+    <section id="tab-scouting" class="tab-section hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="font-display font-bold text-2xl text-forest-950">Pest & Crop Health Scouting</h2>
+          <p class="text-sm text-forest-800/80 mt-0.5">Track IPM issues, severity levels, and organic treatments</p>
+        </div>
+        <button onclick="exportScoutingCSV()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-white font-semibold text-sm shadow-sm transition-all">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+          Export Scouting CSV (Google Sheets)
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left: Scouting Form (5 cols) -->
+        <div class="lg:col-span-5 bg-cream-50 rounded-2xl p-5 sm:p-6 border border-cream-200 shadow-sm h-fit">
+          <h3 class="font-display font-bold text-lg text-forest-950 mb-4 flex items-center gap-2">
+            <i data-lucide="shield-alert" class="w-5 h-5 text-terracotta-500"></i>
+            Report Field Observation
+          </h3>
+
+          <form id="scouting-form" onsubmit="handleScoutingSubmit(event)" class="space-y-4">
+            <!-- Zone Selector -->
+            <div>
+              <label for="scout-zone" class="block text-xs font-bold uppercase tracking-wider text-forest-900 mb-1.5">Affected Zone *</label>
+              <select id="scout-zone" required class="w-full px-3.5 py-3 rounded-xl bg-white border border-cream-300 text-forest-950 font-medium text-sm focus:outline-none focus:ring-2 focus:ring-terracotta-500">
+                <!-- Populated by JS -->
+              </select>
+            </div>
+
+            <!-- Issue Type Buttons -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-forest-900 mb-1.5">Issue Type *</label>
+              <input type="hidden" id="scout-issue" value="Aphids" />
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="selectIssueType('Aphids')" data-issue="Aphids" class="issue-btn py-2.5 px-3 rounded-xl border-2 border-forest-800 bg-forest-800 text-white font-semibold text-xs sm:text-sm text-left flex items-center gap-2 transition-all">
+                  <span>🐛</span> Aphids
+                </button>
+                <button type="button" onclick="selectIssueType('Powdery Mildew')" data-issue="Powdery Mildew" class="issue-btn py-2.5 px-3 rounded-xl border-2 border-cream-300 bg-white text-forest-900 hover:bg-cream-100 font-semibold text-xs sm:text-sm text-left flex items-center gap-2 transition-all">
+                  <span>🍄</span> Powdery Mildew
+                </button>
+                <button type="button" onclick="selectIssueType('Nutrient Burn')" data-issue="Nutrient Burn" class="issue-btn py-2.5 px-3 rounded-xl border-2 border-cream-300 bg-white text-forest-900 hover:bg-cream-100 font-semibold text-xs sm:text-sm text-left flex items-center gap-2 transition-all">
+                  <span>🧪</span> Nutrient Burn
+                </button>
+                <button type="button" onclick="selectIssueType('Slugs / Pests')" data-issue="Slugs / Pests" class="issue-btn py-2.5 px-3 rounded-xl border-2 border-cream-300 bg-white text-forest-900 hover:bg-cream-100 font-semibold text-xs sm:text-sm text-left flex items-center gap-2 transition-all">
+                  <span>🐌</span> Slugs / Pests
+                </button>
+              </div>
+            </div>
+
+            <!-- Severity Selector -->
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-forest-900 mb-1.5">Severity Level *</label>
+              <input type="hidden" id="scout-severity" value="Medium" />
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" onclick="selectSeverity('Low')" data-severity="Low" class="severity-btn py-3 px-2 rounded-xl border-2 border-cream-300 bg-white text-forest-900 font-bold text-xs sm:text-sm text-center transition-all">
+                  Low
+                </button>
+                <button type="button" onclick="selectSeverity('Medium')" data-severity="Medium" class="severity-btn py-3 px-2 rounded-xl border-2 border-amberwarm-500 bg-amberwarm-500 text-white font-bold text-xs sm:text-sm text-center transition-all shadow-sm">
+                  Medium
+                </button>
+                <button type="button" onclick="selectSeverity('High')" data-severity="High" class="severity-btn py-3 px-2 rounded-xl border-2 border-cream-300 bg-white text-terracotta-600 font-bold text-xs sm:text-sm text-center transition-all">
+                  High
+                </button>
+              </div>
+            </div>
+
+            <!-- Action Taken / Notes -->
+            <div>
+              <label for="scout-action" class="block text-xs font-bold uppercase tracking-wider text-forest-900 mb-1.5">Action Taken / Treatment *</label>
+              <textarea id="scout-action" rows="2" required placeholder="e.g., Applied organic neem oil spray & released ladybugs" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-cream-300 text-forest-950 text-sm focus:outline-none focus:ring-2 focus:ring-terracotta-500"></textarea>
+            </div>
+
+            <button type="submit" class="w-full py-3.5 px-4 rounded-xl bg-terracotta-500 hover:bg-terracotta-600 text-white font-display font-bold text-base shadow-md transition-all active:scale-98 flex items-center justify-center gap-2">
+              <i data-lucide="alert-circle" class="w-5 h-5"></i>
+              Log Scouting Alert
+            </button>
+          </form>
+        </div>
+
+        <!-- Right: Active Pest Alert Feed (7 cols) -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="bg-cream-50 rounded-2xl p-5 sm:p-6 border border-cream-200 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="font-display font-bold text-lg text-forest-950">Active Pest & Health Feed</h3>
+                <p class="text-xs text-forest-800/70">High-severity alerts are pinned to top until resolved</p>
+              </div>
+              <label class="inline-flex items-center gap-2 text-xs font-semibold text-forest-800 cursor-pointer">
+                <input type="checkbox" id="show-resolved-toggle" onchange="renderScoutingFeed()" class="rounded text-forest-700 focus:ring-forest-600 w-4 h-4" />
+                Show Resolved
+              </label>
+            </div>
+
+            <div id="scouting-feed-list" class="space-y-3">
+              <!-- Populated via JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 4: FARM KANBAN BOARD                   -->
+    <!-- ========================================== -->
+    <section id="tab-kanban" class="tab-section hidden space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="font-display font-bold text-2xl text-forest-950">Farm Workflow Kanban</h2>
+          <p class="text-sm text-forest-800/80 mt-0.5">Drag cards across stages or tap arrows on mobile</p>
+        </div>
+        <button onclick="openTaskModal()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-white font-semibold text-sm shadow-sm transition-all active:scale-95">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          New Farm Task
+        </button>
+      </div>
+
+      <!-- Kanban Columns Grid (Horizontal scroll on narrow screens, 4-col on desktop) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
+        <!-- Column 1: Backlog -->
+        <div class="kanban-col bg-cream-200/70 rounded-2xl p-3.5 border border-cream-300/80 min-h-[340px]" data-stage="Backlog" ondragover="allowDrop(event)" ondrop="handleDrop(event, 'Backlog')">
+          <div class="flex items-center justify-between px-1 mb-3">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-forest-700"></span>
+              <h3 class="font-display font-bold text-sm uppercase tracking-wider text-forest-950">1. Backlog</h3>
+            </div>
+            <span id="count-Backlog" class="px-2 py-0.5 rounded-full bg-cream-50 text-forest-900 font-bold text-xs border border-cream-300">0</span>
+          </div>
+          <div id="col-Backlog" class="space-y-2.5 min-h-[260px]"></div>
+        </div>
+
+        <!-- Column 2: Seeding / Prep -->
+        <div class="kanban-col bg-cream-200/70 rounded-2xl p-3.5 border border-cream-300/80 min-h-[340px]" data-stage="Seeding/Prep" ondragover="allowDrop(event)" ondrop="handleDrop(event, 'Seeding/Prep')">
+          <div class="flex items-center justify-between px-1 mb-3">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-amberwarm-500"></span>
+              <h3 class="font-display font-bold text-sm uppercase tracking-wider text-forest-950">2. Seeding / Prep</h3>
+            </div>
+            <span id="count-Seeding/Prep" class="px-2 py-0.5 rounded-full bg-cream-50 text-forest-900 font-bold text-xs border border-cream-300">0</span>
+          </div>
+          <div id="col-Seeding/Prep" class="space-y-2.5 min-h-[260px]"></div>
+        </div>
+
+        <!-- Column 3: Harvest / Pack -->
+        <div class="kanban-col bg-cream-200/70 rounded-2xl p-3.5 border border-cream-300/80 min-h-[340px]" data-stage="Harvest/Pack" ondragover="allowDrop(event)" ondrop="handleDrop(event, 'Harvest/Pack')">
+          <div class="flex items-center justify-between px-1 mb-3">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-forest-600"></span>
+              <h3 class="font-display font-bold text-sm uppercase tracking-wider text-forest-950">3. Harvest / Pack</h3>
+            </div>
+            <span id="count-Harvest/Pack" class="px-2 py-0.5 rounded-full bg-cream-50 text-forest-900 font-bold text-xs border border-cream-300">0</span>
+          </div>
+          <div id="col-Harvest/Pack" class="space-y-2.5 min-h-[260px]"></div>
+        </div>
+
+        <!-- Column 4: Deliver -->
+        <div class="kanban-col bg-cream-200/70 rounded-2xl p-3.5 border border-cream-300/80 min-h-[340px]" data-stage="Deliver" ondragover="allowDrop(event)" ondrop="handleDrop(event, 'Deliver')">
+          <div class="flex items-center justify-between px-1 mb-3">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-terracotta-500"></span>
+              <h3 class="font-display font-bold text-sm uppercase tracking-wider text-forest-950">4. Deliver</h3>
+            </div>
+            <span id="count-Deliver" class="px-2 py-0.5 rounded-full bg-cream-50 text-forest-900 font-bold text-xs border border-cream-300">0</span>
+          </div>
+          <div id="col-Deliver" class="space-y-2.5 min-h-[260px]"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation Bar (Sticky on small screens) -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-forest-950 text-cream-50 border-t border-forest-800 z-40 px-2 py-1.5 shadow-2xl" aria-label="Mobile Navigation">
+    <div class="grid grid-cols-4 gap-1">
+      <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn-mobile flex flex-col items-center justify-center py-2 px-1 rounded-xl text-white bg-forest-800 transition-colors">
+        <i data-lucide="layout-dashboard" class="w-5 h-5 mb-0.5"></i>
+        <span class="text-[11px] font-semibold">Dashboard</span>
+      </button>
+      <button onclick="switchTab('harvest')" data-tab="harvest" class="nav-btn-mobile flex flex-col items-center justify-center py-2 px-1 rounded-xl text-forest-100/75 hover:text-white transition-colors">
+        <i data-lucide="scale" class="w-5 h-5 mb-0.5"></i>
+        <span class="text-[11px] font-semibold">Harvest</span>
+      </button>
+      <button onclick="switchTab('scouting')" data-tab="scouting" class="nav-btn-mobile relative flex flex-col items-center justify-center py-2 px-1 rounded-xl text-forest-100/75 hover:text-white transition-colors">
+        <i data-lucide="bug" class="w-5 h-5 mb-0.5"></i>
+        <span class="text-[11px] font-semibold">Scouting</span>
+        <span id="mobile-alert-badge" class="absolute top-1.5 right-4 w-4 h-4 rounded-full bg-terracotta-500 text-white text-[10px] font-bold flex items-center justify-center">2</span>
+      </button>
+      <button onclick="switchTab('kanban')" data-tab="kanban" class="nav-btn-mobile flex flex-col items-center justify-center py-2 px-1 rounded-xl text-forest-100/75 hover:text-white transition-colors">
+        <i data-lucide="kanban" class="w-5 h-5 mb-0.5"></i>
+        <span class="text-[11px] font-semibold">Kanban</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Modal: Add New Kanban Task -->
+  <div id="task-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-forest-950/60 backdrop-blur-xs p-4">
+    <div class="bg-cream-50 rounded-2xl max-w-md w-full p-6 border border-cream-200 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-display font-bold text-lg text-forest-950">Add Farm Workflow Task</h3>
+        <button onclick="closeTaskModal()" class="p-1.5 rounded-lg text-forest-800 hover:bg-cream-200">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="kanban-task-form" onsubmit="handleTaskSubmit(event)" class="space-y-4">
+        <div>
+          <label for="task-title" class="block text-xs font-bold uppercase tracking-wider text-forest-900 mb-1.5">Task Description *</label>
+          <input type="text" id="task-title" required placeholder="e.g., Sow 12 trays of Pea Shoots" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-cream-300 text-sm text-forest-950 focus:outline-none focus:ring-2 focus:ring-forest-600" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="task-zone" class="block text-xs font-bold uppercase tracking-wider text-forest-900 mb-1.5">Zone / Project Tag</label>
+            <select id="task-zone" class="w-full px-3 py-2.5 rounded-xl bg-white border border-cream-300 text-sm text-forest-950 focus:outline-none focus:ring-2 focus:ring-forest-600">
+              <!-- Populated by JS -->
+            </select>
+          </div>
+          <div>
+            <label for="task-stage" class="block text-xs font-bold uppercase tracking-wider text-forest-900 mb-1.5">Initial Stage</label>
+            <select id="task-stage" class="w-full px-3 py-2.5 rounded-xl bg-white border border-cream-300 text-sm text-forest-950 focus:outline-none focus:ring-2 focus:ring-forest-600">
+              <option value="Backlog">1. Backlog</option>
+              <option value="Seeding/Prep">2. Seeding / Prep</option>
+              <option value="Harvest/Pack">3. Harvest / Pack</option>
+              <option value="Deliver">4. Deliver</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="task-due" class="block text-xs font-bold uppercase tracking-wider text-forest-900 mb-1.5">Target Day / Note</label>
+          <input type="text" id="task-due" placeholder="e.g., Friday AM Market" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-cream-300 text-sm text-forest-950 focus:outline-none focus:ring-2 focus:ring-forest-600" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeTaskModal()" class="px-4 py-2.5 rounded-xl bg-cream-200 hover:bg-cream-300 text-forest-900 font-semibold text-sm">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-forest-900 hover:bg-forest-800 text-white font-semibold text-sm shadow-sm">Add Card</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Confirm Demo Reset -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-forest-950/60 backdrop-blur-xs p-4">
+    <div class="bg-cream-50 rounded-2xl max-w-sm w-full p-6 border border-cream-200 shadow-2xl">
+      <div class="flex items-center gap-3 text-terracotta-600 mb-3">
+        <div class="w-10 h-10 rounded-xl bg-terracotta-100 flex items-center justify-center">
+          <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+        </div>
+        <h3 class="font-display font-bold text-lg text-forest-950">Reset Farm Demo Data?</h3>
+      </div>
+      <p class="text-sm text-forest-800/80 mb-5">This will restore the default urban farm harvest logs, pest scouting alerts, and Kanban tasks in your browser storage.</p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeResetModal()" class="px-4 py-2.5 rounded-xl bg-cream-200 hover:bg-cream-300 text-forest-900 font-semibold text-sm">Cancel</button>
+        <button onclick="confirmResetDemoData()" class="px-4 py-2.5 rounded-xl bg-terracotta-500 hover:bg-terracotta-600 text-white font-semibold text-sm shadow-sm">Restore Defaults</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application State & Logic -->
+  <script>
+    // ==========================================
+    // 1. DEFAULT DATA & STORAGE KEYS
+    // ==========================================
+    const STORAGE_KEY = 'greenrow_urban_farm_v1';
+
+    const GROWING_ZONES = [
+      { id: 'B-01', name: 'Raised Bed 1', crop: 'Baby Red Kale & Radish', method: 'Outdoor Soil' },
+      { id: 'B-02', name: 'Raised Bed 2', crop: 'Heirloom Tomatoes', method: 'Trellised Soil' },
+      { id: 'H-01', name: 'Hydroponic Rack A', crop: 'Genovese Basil', method: 'NFT Channels' },
+      { id: 'H-02', name: 'Microgreens Rack B', crop: 'Sunflower & Pea Shoots', method: 'LED Flood Trays' },
+      { id: 'GH-01', name: 'Hoop House North', crop: 'Butterhead Lettuce', method: 'Unheated High Tunnel' },
+      { id: 'FR-01', name: 'Fruiting Room 1', crop: 'Blue Oyster Mushrooms', method: 'Climate Tent' }
+    ];
+
+    const KANBAN_STAGES = ['Backlog', 'Seeding/Prep', 'Harvest/Pack', 'Deliver'];
+
+    function getDefaultData() {
+      const today = new Date();
+      const formatDate = (daysAgo) => {
+        const d = new Date(today);
+        d.setDate(d.getDate() - daysAgo);
+        return d.toISOString().split('T')[0];
+      };
+
+      return {
+        harvests: [
+          { id: 'HV-101', date: formatDate(0), zoneId: 'H-02', crop: 'Sunflower Microgreens', weight: 14.5, grade: 'A-Retail', notes: '24 clamshells packed for Chef Marco' },
+          { id: 'HV-102', date: formatDate(0), zoneId: 'FR-01', crop: 'Blue Oyster Mushrooms', weight: 11.2, grade: 'A-Retail', notes: 'First flush from block batch #14' },
+          { id: 'HV-103', date: formatDate(1), zoneId: 'H-01', crop: 'Genovese Basil', weight: 8.4, grade: 'A-Retail', notes: 'Topped above 3rd node for bushy regrowth' },
+          { id: 'HV-104', date: formatDate(2), zoneId: 'B-02', crop: 'Heirloom Tomatoes', weight: 22.0, grade: 'A-Retail', notes: 'Cherokee Purple & Sungold mix' },
+          { id: 'HV-105', date: formatDate(2), zoneId: 'B-02', crop: 'Heirloom Tomatoes', weight: 4.5, grade: 'B-Seconds', notes: 'Slight sunscald — earmarked for sauce kitchen' },
+          { id: 'HV-106', date: formatDate(3), zoneId: 'B-01', crop: 'Baby Red Kale', weight: 16.8, grade: 'A-Retail', notes: 'Triple-washed and spin-dried for CSA boxes' }
+        ],
+        scouting: [
+          { id: 'SC-201', date: formatDate(0), zoneId: 'B-02', issue: 'Aphids', severity: 'High', action: 'Sprayed insecticidal soap on lower tomato leaves; monitor in 48h', resolved: false },
+          { id: 'SC-202', date: formatDate(1), zoneId: 'GH-01', issue: 'Powdery Mildew', severity: 'Medium', action: 'Increased horizontal airflow fans & pruned dense lower foliage', resolved: false },
+          { id: 'SC-203', date: formatDate(3), zoneId: 'H-01', issue: 'Nutrient Burn', severity: 'Low', action: 'Diluted reservoir EC from 1.8 down to 1.4 mS/cm', resolved: true }
+        ],
+        tasks: [
+          { id: 'TK-301', title: 'Sow 18 trays Sunflower & Radish microgreens', zoneId: 'H-02', stage: 'Seeding/Prep', due: 'Today PM' },
+          { id: 'TK-302', title: 'Sanitize wash-pack sink & restock 4oz clamshells', zoneId: 'CSA/Pack', stage: 'Harvest/Pack', due: 'Thu 3:00 PM' },
+          { id: 'TK-303', title: 'Restaurant route drop-off (Bistro Verde & Root Co.)', zoneId: 'Delivery', stage: 'Deliver', due: 'Fri 8:30 AM' },
+          { id: 'TK-304', title: 'Broadfork & amend compost into Raised Bed 1', zoneId: 'B-01', stage: 'Backlog', due: 'Next Week' },
+          { id: 'TK-305', title: 'Sterilize 40 hardwood sawdust substrate blocks', zoneId: 'FR-01', stage: 'Seeding/Prep', due: 'Tomorrow' },
+          { id: 'TK-306', title: 'Pack 35 Weekly Harvest CSA shares', zoneId: 'CSA/Pack', stage: 'Harvest/Pack', due: 'Sat 7:00 AM' }
+        ]
+      };
+    }
+
+    // Load state from localStorage or initialize defaults
+    let farmState = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          return JSON.parse(raw);
+        }
+      } catch (e) {
+        console.error('Failed to read localStorage:', e);
+      }
+      const defaults = getDefaultData();
+      saveState(defaults);
+      return defaults;
+    }
+
+    function saveState(stateToSave = farmState) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(stateToSave));
+      } catch (e) {
+        console.error('Failed to save to localStorage:', e);
+      }
+    }
+
+    // ==========================================
+    // 2. UI NAVIGATION & TOAST NOTIFICATIONS
+    // ==========================================
+    function switchTab(tabName) {
+      // Hide all sections
+      document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+      const target = document.getElementById(`tab-${tabName}`);
+      if (target) target.classList.remove('hidden');
+
+      // Update Desktop Nav styling
+      document.querySelectorAll('.nav-btn-desktop').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.classList.add('bg-forest-700', 'text-white', 'shadow-sm');
+          btn.classList.remove('text-forest-100', 'hover:bg-forest-800/60');
+        } else {
+          btn.classList.remove('bg-forest-700', 'text-white', 'shadow-sm');
+          btn.classList.add('text-forest-100', 'hover:bg-forest-800/60');
+        }
+      });
+
+      // Update Mobile Nav styling
+      document.querySelectorAll('.nav-btn-mobile').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.classList.add('bg-forest-800', 'text-white');
+          btn.classList.remove('text-forest-100/75');
+        } else {
+          btn.classList.remove('bg-forest-800', 'text-white');
+          btn.classList.add('text-forest-100/75');
+        }
+      });
+
+      // Refresh views when switching
+      if (tabName === 'dashboard') renderDashboard();
+      if (tabName === 'harvest') renderHarvestTable();
+      if (tabName === 'scouting') renderScoutingFeed();
+      if (tabName === 'kanban') renderKanbanBoard();
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bgClass = type === 'alert'
+        ? 'bg-terracotta-600 text-white border-terracotta-400'
+        : 'bg-forest-900 text-white border-forest-700';
+
+      toast.className = `${bgClass} border px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center justify-between gap-3 pointer-events-auto transition-all duration-300 transform translate-y-0`;
+      toast.innerHTML = `
+        <span>${message}</span>
+        <button onclick="this.parentElement.remove()" class="text-white/80 hover:text-white">✕</button>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => {
+        if (toast.parentElement) toast.remove();
+      }, 3600);
+    }
+
+    // ==========================================
+    // 3. POPULATE DROPDOWNS & HELPERS
+    // ==========================================
+    function populateZoneSelectors() {
+      const harvestSelect = document.getElementById('harvest-zone');
+      const scoutSelect = document.getElementById('scout-zone');
+      const taskSelect = document.getElementById('task-zone');
+
+      const zoneOptionsHTML = GROWING_ZONES.map(z =>
+        `<option value="${z.id}">${z.id} — ${z.name} (${z.crop})</option>`
+      ).join('');
+
+      harvestSelect.innerHTML = zoneOptionsHTML;
+      scoutSelect.innerHTML = zoneOptionsHTML;
+
+      taskSelect.innerHTML = GROWING_ZONES.map(z =>
+        `<option value="${z.id}">${z.id} (${z.name})</option>`
+      ).join('') + `
+        <option value="CSA/Pack">CSA / Wash-Pack</option>
+        <option value="Delivery">Delivery Route</option>
+      `;
+    }
+
+    function getZoneLabel(zoneId) {
+      const found = GROWING_ZONES.find(z => z.id === zoneId);
+      return found ? `${found.id} • ${found.name}` : zoneId;
+    }
+
+    function updateAlertBadges() {
+      const openCount = farmState.scouting.filter(s => !s.resolved).length;
+      const desktopBadge = document.getElementById('desktop-alert-badge');
+      const mobileBadge = document.getElementById('mobile-alert-badge');
+
+      [desktopBadge, mobileBadge].forEach(badge => {
+        if (!badge) return;
+        if (openCount > 0) {
+          badge.textContent = openCount;
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      });
+    }
+
+    // ==========================================
+    // 4. TAB 1: FARM DASHBOARD RENDERING
+    // ==========================================
+    function renderDashboard() {
+      // Calculate Total Harvest Lbs & Grade A %
+      const totalLbs = farmState.harvests.reduce((sum, item) => sum + Number(item.weight || 0), 0);
+      const retailLbs = farmState.harvests
+        .filter(item => item.grade === 'A-Retail')
+        .reduce((sum, item) => sum + Number(item.weight || 0), 0);
+      const retailPct = totalLbs > 0 ? Math.round((retailLbs / totalLbs) * 100) : 0;
+
+      document.getElementById('kpi-total-lbs').textContent = totalLbs.toFixed(1);
+      document.getElementById('kpi-retail-pct').textContent = `${retailPct}% Grade A-Retail (${retailLbs.toFixed(1)} lbs)`;
+
+      // Open Pest Alerts
+      const openAlerts = farmState.scouting.filter(s => !s.resolved);
+      const highAlerts = openAlerts.filter(s => s.severity === 'High');
+      document.getElementById('kpi-open-alerts').textContent = openAlerts.length;
+      document.getElementById('kpi-high-alerts').textContent = `${highAlerts.length} High Severity`;
+
+      // Kanban Tasks
+      const activeTasks = farmState.tasks.length;
+      const deliverTasks = farmState.tasks.filter(t => t.stage === 'Deliver').length;
+      document.getElementById('kpi-active-tasks').textContent = activeTasks;
+      document.getElementById('kpi-deliver-tasks').textContent = `${deliverTasks} staged for delivery`;
+
+      // Crop Breakdown Bars
+      const cropTotals = {};
+      farmState.harvests.forEach(h => {
+        cropTotals[h.crop] = (cropTotals[h.crop] || 0) + Number(h.weight || 0);
+      });
+
+      const sortedCrops = Object.entries(cropTotals).sort((a, b) => b[1] - a[1]);
+      const maxCropWeight = sortedCrops.length > 0 ? sortedCrops[0][1] : 1;
+
+      const breakdownContainer = document.getElementById('crop-breakdown-container');
+      if (sortedCrops.length === 0) {
+        breakdownContainer.innerHTML = `<p class="text-sm text-forest-800/70 py-6 text-center">No harvest records yet. Log a harvest to see crop breakdowns.</p>`;
+      } else {
+        breakdownContainer.innerHTML = sortedCrops.map(([crop, lbs]) => {
+          const widthPct = Math.max(8, Math.round((lbs / maxCropWeight) * 100));
+          return `
+            <div>
+              <div class="flex items-center justify-between text-sm font-semibold mb-1">
+                <span class="text-forest-950">${crop}</span>
+                <span class="text-forest-800 font-bold">${lbs.toFixed(1)} lbs</span>
+              </div>
+              <div class="w-full h-3 bg-cream-200 rounded-full overflow-hidden">
+                <div class="h-full bg-forest-700 rounded-full transition-all duration-500" style="width: ${widthPct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Active Growing Zones Status List
+      const zonesContainer = document.getElementById('zones-status-list');
+      zonesContainer.innerHTML = GROWING_ZONES.map(zone => {
+        const hasOpenPest = openAlerts.some(a => a.zoneId === zone.id);
+        const statusPill = hasOpenPest
+          ? `<span class="px-2 py-0.5 rounded-md bg-terracotta-100 text-terracotta-600 font-bold text-[11px]">Pest Alert</span>`
+          : `<span class="px-2 py-0.5 rounded-md bg-forest-100 text-forest-800 font-semibold text-[11px]">Healthy</span>`;
+
+        return `
+          <div class="p-2.5 rounded-xl bg-white border border-cream-200 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="font-bold text-xs text-forest-900">${zone.id}</span>
+                <span class="text-xs font-medium text-forest-800/80 truncate">${zone.name}</span>
+              </div>
+              <p class="text-[11px] text-forest-700 truncate">${zone.crop} • ${zone.method}</p>
+            </div>
+            ${statusPill}
+          </div>
+        `;
+      }).join('');
+
+      updateAlertBadges();
+    }
+
+    // ==========================================
+    // 5. TAB 2: HARVEST LOGGER & HISTORY
+    // ==========================================
+    function setHarvestCrop(cropName) {
+      const input = document.getElementById('harvest-crop');
+      input.value = cropName;
+      input.focus();
+    }
+
+    function selectQualityGrade(grade) {
+      document.getElementById('harvest-grade').value = grade;
+      document.querySelectorAll('.grade-btn').forEach(btn => {
+        if (btn.dataset.grade === grade) {
+          btn.className = 'grade-btn py-3 px-2 rounded-xl border-2 border-forest-700 bg-forest-700 text-white font-bold text-xs sm:text-sm text-center transition-all shadow-sm';
+        } else {
+          btn.className = 'grade-btn py-3 px-2 rounded-xl border-2 border-cream-300 bg-white text-forest-900 hover:bg-cream-100 font-bold text-xs sm:text-sm text-center transition-all';
+        }
+      });
+    }
+
+    function handleHarvestSubmit(event) {
+      event.preventDefault();
+      const zoneId = document.getElementById('harvest-zone').value;
+      const crop = document.getElementById('harvest-crop').value.trim();
+      const weight = parseFloat(document.getElementById('harvest-weight').value);
+      const grade = document.getElementById('harvest-grade').value;
+      const notes = document.getElementById('harvest-notes').value.trim();
+
+      if (!crop || isNaN(weight) || weight <= 0) return;
+
+      const newEntry = {
+        id: 'HV-' + Date.now().toString().slice(-4),
+        date: new Date().toISOString().split('T')[0],
+        zoneId,
+        crop,
+        weight,
+        grade,
+        notes
+      };
+
+      farmState.harvests.unshift(newEntry);
+      saveState();
+
+      // Reset form fields cleanly
+      document.getElementById('harvest-weight').value = '';
+      document.getElementById('harvest-notes').value = '';
+      selectQualityGrade('A-Retail');
+
+      renderHarvestTable();
+      renderDashboard();
+      showToast(`Logged ${weight.toFixed(1)} lbs of ${crop} (${zoneId})`);
+    }
+
+    function deleteHarvest(id) {
+      farmState.harvests = farmState.harvests.filter(h => h.id !== id);
+      saveState();
+      renderHarvestTable();
+      renderDashboard();
+      showToast('Harvest entry removed');
+    }
+
+    function renderHarvestTable() {
+      const searchVal = (document.getElementById('harvest-search')?.value || '').toLowerCase();
+      const filtered = farmState.harvests.filter(h =>
+        h.crop.toLowerCase().includes(searchVal) ||
+        h.zoneId.toLowerCase().includes(searchVal) ||
+        h.grade.toLowerCase().includes(searchVal) ||
+        (h.notes && h.notes.toLowerCase().includes(searchVal))
+      );
+
+      document.getElementById('harvest-count-label').textContent = `Showing ${filtered.length} harvest record${filtered.length === 1 ? '' : 's'}`;
+
+      const tbody = document.getElementById('harvest-table-body');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-sm text-forest-800/70">No matching harvest entries found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(h => {
+        let gradeBadge = 'bg-forest-100 text-forest-800';
+        if (h.grade === 'B-Seconds') gradeBadge = 'bg-amberwarm-100 text-amberwarm-500';
+        if (h.grade === 'Compost') gradeBadge = 'bg-terracotta-100 text-terracotta-600';
+
+        return `
+          <tr class="hover:bg-white/80 transition-colors">
+            <td class="py-3 px-3 whitespace-nowrap">
+              <div class="font-bold text-forest-950 text-xs">${h.zoneId}</div>
+              <div class="text-[11px] text-forest-800/70">${h.date}</div>
+            </td>
+            <td class="py-3 px-3">
+              <div class="font-semibold text-forest-950">${h.crop}</div>
+              ${h.notes ? `<div class="text-xs text-forest-800/70 max-w-[200px] truncate">${h.notes}</div>` : ''}
+            </td>
+            <td class="py-3 px-3 whitespace-nowrap font-display font-bold text-forest-900">
+              ${Number(h.weight).toFixed(1)} lbs
+            </td>
+            <td class="py-3 px-3 whitespace-nowrap">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${gradeBadge}">${h.grade}</span>
+            </td>
+            <td class="py-3 px-3 text-right whitespace-nowrap">
+              <button onclick="deleteHarvest('${h.id}')" title="Delete Entry" class="p-1.5 rounded-lg text-forest-800/60 hover:text-terracotta-600 hover:bg-terracotta-100/60 transition-colors">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    // ==========================================
+    // 6. TAB 3: PEST & CROP SCOUTING
+    // ==========================================
+    function selectIssueType(issue) {
+      document.getElementById('scout-issue').value = issue;
+      document.querySelectorAll('.issue-btn').forEach(btn => {
+        if (btn.dataset.issue === issue) {
+          btn.className = 'issue-btn py-2.5 px-3 rounded-xl border-2 border-forest-800 bg-forest-800 text-white font-semibold text-xs sm:text-sm text-left flex items-center gap-2 transition-all';
+        } else {
+          btn.className = 'issue-btn py-2.5 px-3 rounded-xl border-2 border-cream-300 bg-white text-forest-900 hover:bg-cream-100 font-semibold text-xs sm:text-sm text-left flex items-center gap-2 transition-all';
+        }
+      });
+    }
+
+    function selectSeverity(severity) {
+      document.getElementById('scout-severity').value = severity;
+      document.querySelectorAll('.severity-btn').forEach(btn => {
+        const s = btn.dataset.severity;
+        if (s === severity) {
+          if (s === 'Low') btn.className = 'severity-btn py-3 px-2 rounded-xl border-2 border-forest-700 bg-forest-700 text-white font-bold text-xs sm:text-sm text-center transition-all shadow-sm';
+          if (s === 'Medium') btn.className = 'severity-btn py-3 px-2 rounded-xl border-2 border-amberwarm-500 bg-amberwarm-500 text-white font-bold text-xs sm:text-sm text-center transition-all shadow-sm';
+          if (s === 'High') btn.className = 'severity-btn py-3 px-2 rounded-xl border-2 border-terracotta-600 bg-terracotta-600 text-white font-bold text-xs sm:text-sm text-center transition-all shadow-sm';
+        } else {
+          const textCol = s === 'High' ? 'text-terracotta-600' : 'text-forest-900';
+          btn.className = `severity-btn py-3 px-2 rounded-xl border-2 border-cream-300 bg-white ${textCol} hover:bg-cream-100 font-bold text-xs sm:text-sm text-center transition-all`;
+        }
+      });
+    }
+
+    function handleScoutingSubmit(event) {
+      event.preventDefault();
+      const zoneId = document.getElementById('scout-zone').value;
+      const issue = document.getElementById('scout-issue').value;
+      const severity = document.getElementById('scout-severity').value;
+      const action = document.getElementById('scout-action').value.trim();
+
+      if (!action) return;
+
+      const newAlert = {
+        id: 'SC-' + Date.now().toString().slice(-4),
+        date: new Date().toISOString().split('T')[0],
+        zoneId,
+        issue,
+        severity,
+        action,
+        resolved: false
+      };
+
+      farmState.scouting.unshift(newAlert);
+      saveState();
+
+      document.getElementById('scout-action').value = '';
+      renderScoutingFeed();
+      renderDashboard();
+      showToast(`${severity} severity ${issue} logged in ${zoneId}`, severity === 'High' ? 'alert' : 'success');
+    }
+
+    function toggleResolveAlert(id) {
+      const target = farmState.scouting.find(s => s.id === id);
+      if (target) {
+        target.resolved = !target.resolved;
+        saveState();
+        renderScoutingFeed();
+        renderDashboard();
+        showToast(target.resolved ? 'Pest alert marked resolved' : 'Alert reopened');
+      }
+    }
+
+    function renderScoutingFeed() {
+      const showResolved = document.getElementById('show-resolved-toggle')?.checked || false;
+      const severityRank = { 'High': 1, 'Medium': 2, 'Low': 3 };
+
+      const list = farmState.scouting
+        .filter(item => showResolved || !item.resolved)
+        .sort((a, b) => {
+          if (a.resolved !== b.resolved) return a.resolved ? 1 : -1;
+          return (severityRank[a.severity] || 9) - (severityRank[b.severity] || 9);
+        });
+
+      const container = document.getElementById('scouting-feed-list');
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="p-8 text-center rounded-xl bg-white border border-cream-200">
+            <p class="font-semibold text-forest-900">All clear in the growing zones!</p>
+            <p class="text-xs text-forest-800/70 mt-1">No unresolved pest or nutrient alerts.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = list.map(item => {
+        const isHigh = item.severity === 'High' && !item.resolved;
+        const cardBorder = item.resolved
+          ? 'bg-cream-100/70 border-cream-200 opacity-75'
+          : isHigh
+            ? 'bg-terracotta-100/50 border-terracotta-400 shadow-sm'
+            : 'bg-white border-cream-200';
+
+        let sevBadge = 'bg-forest-100 text-forest-800';
+        if (item.severity === 'Medium') sevBadge = 'bg-amberwarm-100 text-amberwarm-500';
+        if (item.severity === 'High') sevBadge = 'bg-terracotta-600 text-white';
+
+        return `
+          <div class="p-4 rounded-xl border ${cardBorder} flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-all">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-md text-xs font-bold uppercase tracking-wide ${sevBadge}">${item.severity}</span>
+                <span class="font-display font-bold text-forest-950">${item.issue}</span>
+                <span class="text-xs font-semibold px-2 py-0.5 rounded-md bg-cream-200 text-forest-900">${getZoneLabel(item.zoneId)}</span>
+                <span class="text-xs text-forest-800/60">${item.date}</span>
+              </div>
+              <p class="text-sm text-forest-900/90">${item.action}</p>
+            </div>
+
+            <button onclick="toggleResolveAlert('${item.id}')" class="shrink-0 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5 ${
+              item.resolved
+                ? 'bg-cream-200 hover:bg-cream-300 text-forest-900'
+                : 'bg-forest-900 hover:bg-forest-800 text-white'
+            }">
+              <i data-lucide="${item.resolved ? 'rotate-ccw' : 'check'}" class="w-3.5 h-3.5"></i>
+              ${item.resolved ? 'Reopen' : 'Mark Resolved'}
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      lucide.createIcons();
+    }
+
+    // ==========================================
+    // 7. TAB 4: FARM KANBAN BOARD
+    // ==========================================
+    function openTaskModal() {
+      const modal = document.getElementById('task-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      document.getElementById('task-title').focus();
+    }
+
+    function closeTaskModal() {
+      const modal = document.getElementById('task-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleTaskSubmit(event) {
+      event.preventDefault();
+      const title = document.getElementById('task-title').value.trim();
+      const zoneId = document.getElementById('task-zone').value;
+      const stage = document.getElementById('task-stage').value;
+      const due = document.getElementById('task-due').value.trim() || 'This Week';
+
+      if (!title) return;
+
+      farmState.tasks.unshift({
+        id: 'TK-' + Date.now().toString().slice(-4),
+        title,
+        zoneId,
+        stage,
+        due
+      });
+
+      saveState();
+      document.getElementById('kanban-task-form').reset();
+      closeTaskModal();
+      renderKanbanBoard();
+      renderDashboard();
+      showToast(`Added card to ${stage}`);
+    }
+
+    function moveTaskStage(taskId, direction) {
+      const task = farmState.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      const currentIdx = KANBAN_STAGES.indexOf(task.stage);
+      const nextIdx = currentIdx + direction;
+      if (nextIdx >= 0 && nextIdx < KANBAN_STAGES.length) {
+        task.stage = KANBAN_STAGES[nextIdx];
+        saveState();
+        renderKanbanBoard();
+        renderDashboard();
+      }
+    }
+
+    function deleteTask(taskId) {
+      farmState.tasks = farmState.tasks.filter(t => t.id !== taskId);
+      saveState();
+      renderKanbanBoard();
+      renderDashboard();
+      showToast('Task card completed & archived');
+    }
+
+    // Drag & Drop handlers for Desktop Kanban
+    let draggedTaskId = null;
+
+    function handleDragStart(event, taskId) {
+      draggedTaskId = taskId;
+      event.dataTransfer.effectAllowed = 'move';
+    }
+
+    function allowDrop(event) {
+      event.preventDefault();
+    }
+
+    function handleDrop(event, targetStage) {
+      event.preventDefault();
+      if (!draggedTaskId) return;
+      const task = farmState.tasks.find(t => t.id === draggedTaskId);
+      if (task && task.stage !== targetStage) {
+        task.stage = targetStage;
+        saveState();
+        renderKanbanBoard();
+        renderDashboard();
+        showToast(`Moved to ${targetStage}`);
+      }
+      draggedTaskId = null;
+    }
+
+    function renderKanbanBoard() {
+      KANBAN_STAGES.forEach((stage, stageIdx) => {
+        const colTasks = farmState.tasks.filter(t => t.stage === stage);
+        document.getElementById(`count-${stage}`).textContent = colTasks.length;
+        const colContainer = document.getElementById(`col-${stage}`);
+
+        if (colTasks.length === 0) {
+          colContainer.innerHTML = `
+            <div class="border-2 border-dashed border-cream-300 rounded-xl p-6 text-center text-xs text-forest-800/60">
+              Drop tasks here
+            </div>
+          `;
+          return;
+        }
+
+        colContainer.innerHTML = colTasks.map(task => {
+          const canMoveLeft = stageIdx > 0;
+          const canMoveRight = stageIdx < KANBAN_STAGES.length - 1;
+
+          return `
+            <div draggable="true" ondragstart="handleDragStart(event, '${task.id}')" class="bg-cream-50 hover:bg-white p-3.5 rounded-xl border border-cream-300 shadow-xs cursor-grab active:cursor-grabbing transition-all space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <span class="px-2 py-0.5 rounded-md bg-forest-100 text-forest-900 font-bold text-[11px]">${task.zoneId}</span>
+                <button onclick="deleteTask('${task.id}')" title="Complete & Remove" class="text-forest-800/50 hover:text-forest-700 p-0.5 rounded">
+                  <i data-lucide="check-circle" class="w-4 h-4"></i>
+                </button>
+              </div>
+              <p class="text-sm font-semibold text-forest-950 leading-snug">${task.title}</p>
+              <div class="flex items-center justify-between pt-1 border-t border-cream-200/80">
+                <span class="text-[11px] font-medium text-forest-800/70 flex items-center gap-1">
+                  <i data-lucide="clock" class="w-3 h-3"></i> ${task.due}
+                </span>
+                <!-- Touch-friendly stage shift buttons -->
+                <div class="flex items-center gap-1">
+                  <button type="button" ${!canMoveLeft ? 'disabled' : ''} onclick="moveTaskStage('${task.id}', -1)" title="Move Left" class="p-1.5 rounded-lg border border-cream-300 bg-white text-forest-900 disabled:opacity-30 hover:bg-cream-100">
+                    <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button type="button" ${!canMoveRight ? 'disabled' : ''} onclick="moveTaskStage('${task.id}', 1)" title="Move Right" class="p-1.5 rounded-lg border border-cream-300 bg-white text-forest-900 disabled:opacity-30 hover:bg-cream-100">
+                    <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      });
+
+      lucide.createIcons();
+    }
+
+    // ==========================================
+    // 8. CSV EXPORT FOR GOOGLE SHEETS
+    // ==========================================
+    function downloadCSV(filename, rows) {
+      const csvContent = rows.map(row =>
+        row.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')
+      ).join('\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.setAttribute('href', url);
+      link.setAttribute('download', filename);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportHarvestCSV() {
+      const headers = ['Log_ID', 'Date', 'Zone_ID', 'Zone_Name', 'Crop', 'Weight_Lbs', 'Quality_Grade', 'Notes'];
+      const rows = farmState.harvests.map(h => {
+        const z = GROWING_ZONES.find(item => item.id === h.zoneId);
+        return [h.id, h.date, h.zoneId, z ? z.name : '', h.crop, h.weight, h.grade, h.notes];
+      });
+      const dateStamp = new Date().toISOString().split('T')[0];
+      downloadCSV(`Urban_Farm_Harvest_Log_${dateStamp}.csv`, [headers, ...rows]);
+      showToast('Downloaded Harvest CSV for Google Sheets');
+    }
+
+    function exportScoutingCSV() {
+      const headers = ['Report_ID', 'Date', 'Zone_ID', 'Zone_Name', 'Issue_Type', 'Severity', 'Action_Taken', 'Resolved'];
+      const rows = farmState.scouting.map(s => {
+        const z = GROWING_ZONES.find(item => item.id === s.zoneId);
+        return [s.id, s.date, s.zoneId, z ? z.name : '', s.issue, s.severity, s.action, s.resolved ? 'Yes' : 'No'];
+      });
+      const dateStamp = new Date().toISOString().split('T')[0];
+      downloadCSV(`Urban_Farm_Pest_Scouting_${dateStamp}.csv`, [headers, ...rows]);
+      showToast('Downloaded Scouting CSV for Google Sheets');
+    }
+
+    // ==========================================
+    // 9. RESET MODAL & INITIALIZATION
+    // ==========================================
+    function openResetModal() {
+      const modal = document.getElementById('reset-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeResetModal() {
+      const modal = document.getElementById('reset-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmResetDemoData() {
+      farmState = getDefaultData();
+      saveState();
+      closeResetModal();
+      renderDashboard();
+      renderHarvestTable();
+      renderScoutingFeed();
+      renderKanbanBoard();
+      showToast('Demo farm records restored');
+    }
+
+    // Bootstrap App on DOM Ready
+    document.addEventListener('DOMContentLoaded', () => {
+      populateZoneSelectors();
+      renderDashboard();
+      renderHarvestTable();
+      renderScoutingFeed();
+      renderKanbanBoard();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
